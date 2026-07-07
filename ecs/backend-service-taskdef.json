@@ -1,0 +1,44 @@
+{
+  "family": "quickbite-backend-service",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "backend-service",
+      "image": "<AWS_ACCOUNT_ID>.dkr.ecr.<AWS_REGION>.amazonaws.com/quickbite-backend:latest",
+      "essential": true,
+      "portMappings": [{ "containerPort": 5000, "protocol": "tcp" }],
+      "environment": [
+        { "name": "PORT", "value": "5000" },
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "MONGO_HOST", "value": "mongodb.quickbite.local" },
+        { "name": "MONGO_PORT", "value": "27017" },
+        { "name": "MONGO_DB", "value": "quickbite" },
+        { "name": "FRONTEND_URL", "value": "https://<your-alb-or-domain>" },
+        { "name": "JWT_EXPIRES_IN", "value": "7d" }
+      ],
+      "secrets": [
+        { "name": "MONGO_USERNAME", "valueFrom": "arn:aws:ssm:<AWS_REGION>:<AWS_ACCOUNT_ID>:parameter/quickbite/production/MONGO_USERNAME" },
+        { "name": "MONGO_PASSWORD", "valueFrom": "arn:aws:ssm:<AWS_REGION>:<AWS_ACCOUNT_ID>:parameter/quickbite/production/MONGO_PASSWORD" },
+        { "name": "JWT_SECRET",     "valueFrom": "arn:aws:ssm:<AWS_REGION>:<AWS_ACCOUNT_ID>:parameter/quickbite/production/JWT_SECRET" }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "wget -qO- http://localhost:5000/health || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/quickbite-backend-service",
+          "awslogs-region": "<AWS_REGION>",
+          "awslogs-stream-prefix": "backend"
+        }
+      }
+    }
+  ]
+}
